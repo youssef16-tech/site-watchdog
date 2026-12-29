@@ -95,3 +95,11 @@ You need Docker with Compose, and openssl.
 - **How I fixed it:** the page now shows 🟡 when the last check is older than 3 minutes.
 - **How I proved it:** I stopped the checker for 200 seconds and saw 🟡. I started it again and saw 🟢.
 - **What I learned:** `Up` doesn't mean working. A monitor also has to notice when data stops arriving.
+
+### 5. A second copy used my real database
+
+- **What was wrong:** I cloned the project to test the README, and the copy used the original's volume.
+- **How I noticed:** the output had no `Volume ... Created` line, and the container names were the same.
+- **Why:** Compose names a project after its folder, and both folders were called `site-watchdog`.
+- **How I fixed it:** I ran the copy with `docker compose -p readme-test`, so it got its own volume.
+- **What I learned:** check the project name before running `down -v`.
