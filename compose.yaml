@@ -10,5 +10,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+  checker:
+    build: ./checker
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   pgdata:

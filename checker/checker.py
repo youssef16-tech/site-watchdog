@@ -1,7 +1,24 @@
+import os
+import psycopg
 import requests
 
+url = "https://example.com"
+status_code = None
+error = None
+
 try:
-    answer = requests.get("https://example.com", timeout=5)
-    print("answered:", answer.status_code)
+    answer = requests.get(url, timeout=5)
+    status_code = answer.status_code
 except requests.RequestException as problem:
-    print("nobody answered:", problem)
+    error = str(problem)
+
+with psycopg.connect(
+    host="db",
+    dbname=os.environ["POSTGRES_DB"],
+    user="postgres",
+    password=os.environ["POSTGRES_PASSWORD"],
+) as conn:
+    conn.execute(
+        "INSERT INTO checks (url, status_code, error) VALUES (%s, %s, %s)",
+        (url, status_code, error),
+    )
