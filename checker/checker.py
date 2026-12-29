@@ -15,15 +15,18 @@ while True:
     except requests.RequestException as problem:
         error = str(problem)
 
-    with psycopg.connect(
-        host="db",
-        dbname=os.environ["POSTGRES_DB"],
-        user="postgres",
-        password=os.environ["POSTGRES_PASSWORD"],
-    ) as conn:
-        conn.execute(
-            "INSERT INTO checks (url, status_code, error) VALUES (%s, %s, %s)",
-            (url, status_code, error),
-        )
+    try:
+        with psycopg.connect(
+            host="db",
+            dbname=os.environ["POSTGRES_DB"],
+            user="postgres",
+            password=os.environ["POSTGRES_PASSWORD"],
+        ) as conn:
+            conn.execute(
+                "INSERT INTO checks (url, status_code, error) VALUES (%s, %s, %s)",
+                (url, status_code, error),
+            )
+    except psycopg.Error as problem:
+        print("could not save:", problem, flush=True)
 
     time.sleep(60)
