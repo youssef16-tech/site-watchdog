@@ -17,5 +17,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  web:
+    build: ./web
+    init: true
+    env_file: .env
+    ports:
+      - "8090:5000"
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   pgdata:
