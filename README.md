@@ -55,6 +55,18 @@ You need Docker with Compose, and openssl.
 
 5. Open https://localhost:8443. The browser warns you because the certificate is self-signed.
 
+## Troubleshooting
+
+| You see | Who sent it | Where to look |
+|---|---|---|
+| Can't connect | nobody | `docker compose ps -a`: is `proxy` running? |
+| `502 Bad Gateway` | nginx (`proxy`) | is `web` running? Then `docker compose logs proxy` |
+| `500 Internal Server Error` | Flask (`web`) | `docker compose logs web`, then check `db` |
+| 🟡 no fresh data | Flask (`web`) | `docker compose logs checker` |
+
+I caused each of these on purpose to check the table.
+
+
 ## Known limits
 
 - It watches one site, and the URL is written in `checker/checker.py`.
