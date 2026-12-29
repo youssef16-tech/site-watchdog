@@ -1,6 +1,7 @@
 import os
 import psycopg
 from flask import Flask
+from datetime import datetime, timedelta, timezone
 
 app = Flask(__name__)
 
@@ -20,7 +21,10 @@ def home():
         return "no checks yet"
 
     url, status_code, error, checked_at = row
-
+	
+    age = datetime.now(timezone.utc) - checked_at                     
+    if age > timedelta(minutes=3):                                     
+        return f"🟡 no fresh data, last check was at {checked_at}"     
     if status_code == 200:
         return f"🟢 {url} is up ({status_code}), checked at {checked_at}"
     return f"🔴 {url} is down ({status_code or error}), checked at {checked_at}"
