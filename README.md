@@ -44,7 +44,7 @@ You need Docker with Compose, and openssl.
 3. Make a self-signed certificate:
 
    ```
-   openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -keyout proxy/key.pem -out proxy/cert.pem
+   openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" -keyout proxy/key.pem -out proxy/cert.pem
    ```
 
 4. Start it:
@@ -89,7 +89,7 @@ I caused each of these on purpose to check the table.
 - **What broke:** `docker compose stop checker` took 10.2 seconds, then Docker killed it.
 - **Why:** Python was PID 1. Linux ignores SIGTERM for PID 1 when it has no handler.
 - **How I fixed it:** `init: true` makes tini PID 1. It passes SIGTERM to Python, which now stops in 0.1 seconds.
-- **What I learned:** PID 1 is special. As a normal process, Python ends right away on SIGTERM.
+- **What I learned:** Python was PID 1, so it ignored SIGTERM, and after 10 seconds Docker killed it with SIGKILL. Now `docker-init` is PID 1 and passes SIGTERM to Python, so it stops right away.
 
 ### 3. The database went down and took the checker with it
 
@@ -97,7 +97,7 @@ I caused each of these on purpose to check the table.
 - **Why:** nothing in the code handled a failed database connection.
 - **How I fixed it:** I put `try/except psycopg.Error` around the save.
 - **How I proved it:** I stopped the database again. The checker stayed up, logged "could not save", and recovered by itself.
-- **What I learned:** try/except keeps the checker alive, but it doesn't save the lost checks. For a watchdog a small gap is OK. If every row mattered, I'd need a queue.
+- **What I learned:** the checker keeps knocking while the database is down, but those results are lost, because there is no place to save them.
 
 ### 4. The page could stay green with no new checks
 
@@ -106,7 +106,7 @@ I caused each of these on purpose to check the table.
 - **Why:** the page never looked at how old the last check was.
 - **How I fixed it:** the page now shows 🟡 when the last check is older than 3 minutes.
 - **How I proved it:** I stopped the checker for 200 seconds and saw 🟡. I started it again and saw 🟢.
-- **What I learned:** `Up` doesn't mean working. A monitor also has to notice when data stops arriving.
+- **What I learned:** if the checker stops, the page just repeats the last row, even if the site went down after that. So old news has to show 🟡, not 🟢.
 
 ### 5. A second copy used my real database
 
